@@ -1,0 +1,74 @@
+name: update
+
+# Follows n1scan's releases: every hour (and on demand) the manifest is
+# regenerated from the latest release's checksums.txt, installed with Scoop
+# on Windows, and committed when it changed.
+on:
+  schedule:
+    - cron: "23 * * * *"
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: update
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    outputs:
+      changed: ${{ steps.diff.outputs.changed }}
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 update.py
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - id: diff
+        run: |
+          if git diff --quiet; then echo "changed=false" >> "$GITHUB_OUTPUT"; else echo "changed=true" >> "$GITHUB_OUTPUT"; fi
+      - uses: actions/upload-artifact@v4
+        with:
+          name: manifest
+          path: bucket/n1scan.json
+
+  test:
+    needs: update
+    if: needs.update.outputs.changed == 'true' || github.event_name != 'schedule'
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: manifest
+          path: bucket
+      - name: Install with Scoop
+        shell: pwsh
+        run: |
+          Invoke-Expression "& {$(Invoke-RestMethod get.scoop.sh)} -RunAsAdmin"
+          $env:PATH = "$env:USERPROFILE\scoop\shims;$env:PATH"
+          scoop install .\bucket\n1scan.json
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          n1scan version
+          n1scan demo --no-color | Select-String "parent proven: 12/12" | Out-Null
+          if (-not $?) { exit 1 }
+
+  commit:
+    needs: [update, test]
+    if: needs.update.outputs.changed == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: manifest
+          path: bucket
+      - run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add bucket/n1scan.json
+          git commit -m "n1scan $(python3 -c 'import json;print(json.load(open("bucket/n1scan.json"))["version"])')"
+          git push

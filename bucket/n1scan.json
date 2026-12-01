@@ -1,0 +1,33 @@
+{
+    "version": "0.8.0",
+    "description": "Find N+1 and slow queries by watching PostgreSQL traffic",
+    "homepage": "https://github.com/alex00010/n1scan",
+    "license": "MIT",
+    "architecture": {
+        "64bit": {
+            "url": "https://github.com/alex00010/n1scan/releases/download/v0.8.0/n1scan_0.8.0_windows_amd64.zip",
+            "hash": "1c2afd20e315f9f7f0e81b38295fc32f137cce0940efbf9f3e596e68cb5fb6db"
+        },
+        "arm64": {
+            "url": "https://github.com/alex00010/n1scan/releases/download/v0.8.0/n1scan_0.8.0_windows_arm64.zip",
+            "hash": "19ee6d4851fb9316295097ed762671f5d5e46c323423c1b8dac3886f98e069d9"
+        }
+    },
+    "bin": "n1scan.exe",
+    "checkver": {
+        "github": "https://github.com/alex00010/n1scan"
+    },
+    "autoupdate": {
+        "architecture": {
+            "64bit": {
+                "url": "https://github.com/alex00010/n1scan/releases/download/v$version/n1scan_$version_windows_amd64.zip"
+            },
+            "arm64": {
+                "url": "https://github.com/alex00010/n1scan/releases/download/v$version/n1scan_$version_windows_arm64.zip"
+            }
+        },
+        "hash": {
+            "url": "$baseurl/checksums.txt"
+        }
+    }
+}
